@@ -1,0 +1,59 @@
+# An online shop. It looks fine, and it runs fine. Until something breaks.
+services:
+  gateway:
+    image: nginx:1.27
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: shop/web:2.4
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3000
+      API_TIMEOUT: 8s
+
+  api:
+    image: shop/api:2.4
+    restart: unless-stopped
+    environment:
+      MAX_THREADS: 400
+      DATABASE_URL: postgres://shop:${DB_PASSWORD}@db:5432/shop
+      DB_POOL_SIZE: 40
+      DB_TIMEOUT: 30s
+      REDIS_URL: redis://cache:6379
+      REDIS_TIMEOUT: 200ms
+      PAYMENTS_URL: http://payments:4000
+      PAYMENTS_TIMEOUT: 1s
+      PAYMENTS_RETRIES: 3
+    deploy:
+      replicas: 3
+
+  payments:
+    image: shop/payments:1.9
+    environment:
+      DATABASE_URL: postgres://shop:${DB_PASSWORD}@db:5432/payments
+      DB_TIMEOUT: 2s
+    # What AE Blackout cannot know: the card company takes a while.
+    x-blackout:
+      latency_ms: 200
+
+  cache:
+    image: redis:7
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+
+volumes:
+  data:

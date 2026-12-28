@@ -1,0 +1,24 @@
+[package]
+name = "ae-blackout"
+version = "0.1.0"
+edition = "2021"
+description = "See how your servers fail before you deploy."
+repository = "https://github.com/Asem-Ebrahim/ae-blackout"
+
+[lib]
+name = "ae_blackout"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "ae-blackout"
+path = "src/main.rs"
+
+[dependencies]
+# Reads YAML and reports line numbers, which every finding needs.
+yaml-rust2 = { version = "0.10", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

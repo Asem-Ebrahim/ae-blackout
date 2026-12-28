@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AE Blackout: see how your servers fail before you deploy</title>
+<meta name="description" content="Paste a Docker Compose file and watch what happens when a part of it breaks. Then change the line that caused it.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+</div>
+<header>
+  <a class="brand" href="https://github.com/Asem-Ebrahim"><img src="mark.svg" alt="AE" width="50" height="22"><span>Blackout</span></a>
+  <a class="source" href="https://github.com/Asem-Ebrahim/ae-blackout">Source code</a>
+</header>
+<main>
+  <section class="story">
+    <h1 id="headline" aria-live="polite">Reading the setup…</h1>
+    <p class="facts"><strong id="served">100%</strong> of visitors get an answer. The slowest wait <span id="wait">0 ms</span>.</p>
+    <p id="before" class="before"></p>
+  </section>
+
+  <section id="setup" class="panel left" aria-labelledby="setup-title">
+    <div class="head">
+      <h2 id="setup-title">Your setup</h2>
+      <button id="toggle" type="button" aria-expanded="true" aria-controls="files">Files</button>
+    </div>
+    <div id="files">
+      <p class="small">Paste your own files here. They stay in this browser.</p>
+      <div class="row">
+        <select id="example" aria-label="Example"><option value="shop">Example: online shop</option><option value="blog">Example: small blog</option><option value="" hidden>Your files</option></select>
+        <button id="upload" class="button" type="button">Open files</button>
+        <input id="picker" type="file" multiple hidden accept=".yml,.yaml,.conf">
+      </div>
+      <div class="row tabs"><div id="tabs"></div><button id="copy" type="button">Copy file</button></div>
+      <div class="code"><div id="gutter" aria-hidden="true"></div><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <ul id="notes" class="small"></ul>
+      <label class="rate">Visitors a second <output id="rps-text">200</output><input id="rps" type="range" min="0" max="100" value="56.54" step="any"></label>
+    </div>
+  </section>
+
+  <div class="panel right">
+    <section aria-labelledby="break-title">
+      <h2 id="break-title">Break something</h2>
+      <p id="tally" class="small" aria-live="polite"></p>
+      <ul id="scenarios"></ul>
+    </section>
+    <section aria-labelledby="fix-title">
+      <h2 id="fix-title">Lines to change</h2>
+      <p id="all-proof" class="proof"></p>
+      <button id="fix-all" class="button blue" type="button" hidden></button>
+      <p id="clear" class="small" hidden>Nothing here needs to change.</p>
+      <ul id="findings"></ul>
+    </section>
+    <details>
+      <summary>How this is worked out</summary>
+      <p>Every request of one minute is simulated: it takes a worker, waits in line, asks other services, gives up and tries again. The fault starts at second 15. A crashed service with a restart rule is back after 5 seconds. Slow services and rushes last 20.</p>
+      <p>Your files do not say how fast your code is. Without better numbers, an app takes 20 ms and handles 50 requests at once per copy, a database query takes 5 ms with 16 at once, and the cache answers 80% of reads. Visitors leave after 10 seconds.</p>
+      <p>Write your own numbers under <code>x-blackout</code>, with <code>latency_ms</code> and <code>workers</code>. Docker ignores it. The result is an estimate that shows how a setup behaves, and not a promise.</p>
+    </details>
+  </div>
+
+  <section class="time" aria-label="Timeline">
+    <button id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="go" d="M7 4.5v15l12-7.5z"/><path class="stop" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <div class="track">
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <input id="seek" type="range" min="0" max="239" value="0" aria-label="Moment">
+    </div>
+    <span id="clock">0:00</span>
+    <p class="legend"><span class="served">Served</span><span class="failed">Failed</span></p>
+  </section>
+</main>
+<noscript>This page needs JavaScript. The command line version works without a browser.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
