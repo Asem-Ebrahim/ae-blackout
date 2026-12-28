@@ -16,6 +16,7 @@ concurrency:
 jobs:
   engine:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, file: ae-blackout, name: ae-blackout-linux-x64 }

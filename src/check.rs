@@ -201,7 +201,7 @@ pub fn check(system: &System) -> Vec<Finding> {
         for (n, e) in all[at].edges.iter().enumerate() {
             let p = product.saturating_mul(e.retries.value + 1);
             path.push((at, n));
-            if p >= 4 && worst.as_ref().map_or(true, |w| p > w.0) {
+            if p >= 4 && worst.as_ref().is_none_or(|w| p > w.0) {
                 *worst = Some((p, path.clone()));
             }
             follow(all, e.to, p, path, worst);
