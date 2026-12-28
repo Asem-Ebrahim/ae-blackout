@@ -282,9 +282,12 @@ export class City {
     return (this.halos = new THREE.CanvasTexture(c));
   }
 
-  /** Moves the camera away until every service is visible between the panels. */
+  /** Moves the camera away until every service is visible between the panels and under the headline. */
   private place(): void {
-    const free = Math.max(0.3, 1 - this.covered() / Math.max(1, this.canvas.clientWidth));
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    const free = Math.max(0.3, 1 - this.reserved('--covered') / Math.max(1, w));
+    const top = this.above = this.reserved('--above'), bottom = this.reserved('--below');
+    this.camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h);
     const direction = new THREE.Vector3(-0.66, 0.5, 0.7).normalize();
     this.controls.target.set(0, 1.5, 0);
     for (let distance = 30; distance <= 94; distance += 2) {
@@ -294,15 +297,18 @@ export class City {
       const fits = this.buildings.every((b) => {
         const low = this.point.copy(b.group.position).project(this.camera).x;
         const high = this.point.copy(b.group.position).setY(b.top + 3).project(this.camera);
-        return Math.abs(low) < free * 0.86 && Math.abs(high.x) < free * 0.86 && high.y < 0.5;
+        return Math.abs(low) < free * 0.86 && Math.abs(high.x) < free * 0.86 && 
+          (top ? (0.5 - high.y * 0.5) * h > top + 34 : high.y < 0.5);
       });
       if (fits) break;
     }
     this.controls.update();
   }
 
-  private covered(): number {
-    return parseFloat(getComputedStyle(this.canvas.parentElement!).getPropertyValue('--covered')) || 0;
+  private above = 0;
+  /** Pixels that the text and the panels cover, from the style sheet. */
+  private reserved(name: string): number {
+    return parseFloat(getComputedStyle(this.canvas.parentElement!).getPropertyValue(name)) || 0;
   }
 
   private resize(move = true): void {
@@ -419,6 +425,14 @@ export class City {
         l.y = hit.y - hit.h - 3;
       }
       if (l.shown) placed.push(l);
+    }
+    // In a low window there is no room above. Then names move down, under the headline.
+    placed.sort((p, q) => p.y - q.y);
+    if (this.above) placed.forEach((l, i) => {
+      l.y = Math.max(l.y, this.above + l.h);
+      for (const o of placed.slice(0, i)) if (Math.abs(o.x - l.x) < (o.w + l.w) / 2 && l.y - l.h < o.y + 3 && l.y > o.y - o.h) l.y = o.y + l.h + 3;
+    });
+    for (const l of list) {
       l.b.label.style.transform = `translate(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px) translate(-50%, -100%)`;
       l.b.label.style.visibility = l.shown ? 'visible' : 'hidden';
     }
