@@ -11,17 +11,18 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   engine:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, file: ae-blackout, name: ae-blackout-linux-x64 }
-          - { os: macos-latest, file: ae-blackout, name: ae-blackout-macos-arm64 }
-          - { os: windows-latest, file: ae-blackout.exe, name: ae-blackout-windows-x64.exe }
+        # Mac runners can keep a run waiting for a long time, so only releases use them.
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+    env:
+      FILE: ${{ matrix.os == 'windows-latest' && 'ae-blackout.exe' || 'ae-blackout' }}
+      NAME: ${{ matrix.os == 'windows-latest' && 'ae-blackout-windows-x64.exe' || matrix.os == 'macos-latest' && 'ae-blackout-macos-arm64' || 'ae-blackout-linux-x64' }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,10 +32,10 @@ jobs:
       - run: cargo clippy --release --all-targets --locked -- -D warnings
       - run: cargo test --release --locked
       - run: cargo build --release --locked
-      - run: cp "target/release/${{ matrix.file }}" "${{ matrix.name }}"
+      - run: cp "target/release/$FILE" "$NAME"
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "${{ matrix.name }}", path: "${{ matrix.name }}" }
+        with: { name: "${{ env.NAME }}", path: "${{ env.NAME }}" }
 
   site:
     runs-on: ubuntu-latest
