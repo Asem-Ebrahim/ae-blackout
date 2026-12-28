@@ -56,7 +56,7 @@ jobs:
         with: { path: web/dist }
 
   publish:
-    needs: [engine, site]
+    needs: site
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
