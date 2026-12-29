@@ -1,12 +1,12 @@
 # AE Blackout
 
-See how your servers fail before you deploy. Give it a Docker Compose file and it simulates one minute of real traffic while a part of the system breaks. Then it names the lines that caused the outage and tests the changes.
+I wanted to see how a server setup falls over before it's live. You give this a Docker Compose file, it simulates one minute of traffic and breaks something halfway through. Then it tells you which lines caused the outage, and it tries out the fix.
 
 **Open the site:** https://asem-ebrahim.github.io/ae-blackout/
 
 ![A shop goes dark after its database restarts, and stays lit after the changes](docs/before-after.png)
 
-In the example, the database is gone for 5 seconds. It comes back, and the shop does not: the retries of the waiting requests keep the database connections full. Nothing in the file looks wrong, and 0% of the visitors get an answer.
+In the example the database disappears for 5 seconds. The database comes back but the shop doesn't, because all the waiting requests keep retrying and fill up the connections. You can stare at the file and nothing looks wrong, and still 0% of the visitors get an answer.
 
 ## On the command line
 
@@ -17,9 +17,9 @@ ae-blackout path/to/project --rps 500
 ae-blackout --fix
 ```
 
-It reads `compose.yml` and the nginx file next to it. `--fix` writes the changes into your files, so commit first. `--json` prints everything for other programs. The exit code is 0 when the system survives every fault, 1 when it does not and 2 when the files cannot be read, so it can stop a deployment.
+It reads `compose.yml` and the nginx file next to it. `--fix` edits your files, so commit first. `--json` prints everything for other programs. Exit code 0 means the system survived every fault, 1 means it didn't, and 2 means the files couldn't be read, so you can use it to block a deploy.
 
-## What it tries
+## What it breaks
 
 - Every service crashes
 - Every service becomes 20 times slower for 20 seconds
@@ -33,13 +33,13 @@ It reads `compose.yml` and the nginx file next to it. `--fix` writes the changes
 | City | GLSL and Three.js | Every window, street light and star is drawn on the graphics card from the result of the simulation |
 | Page | TypeScript | Editor, timeline and lists. The engine runs in the background, so the page stays smooth |
 
-A suggestion is never just advice. The change is written into a copy of the file, the file is read again and the same fault is simulated again. The numbers beside a change come from that second run.
+I didn't want it to hand out advice it hadn't tried. So every change goes into a copy of your file, the file gets read again, and the same fault runs again. The numbers next to a change come from that second run.
 
-[DECISIONS.md](DECISIONS.md) explains why it is built like this.
+[DECISIONS.md](DECISIONS.md) has the reasons behind how I built it.
 
-## What it cannot know
+## What it can't know
 
-The result is an estimate. A Compose file does not say how fast your code is, so the engine assumes 20 ms and 50 requests at once for an app, 5 ms and 16 at once for a database, and a cache that answers 80% of reads. Write your own numbers where you know them. Docker ignores them:
+It's an estimate. A Compose file doesn't say how fast your code is, so I had to assume 20 ms and 50 requests at once for an app, 5 ms and 16 at once for a database, and a cache that answers 80% of reads. If you know your real numbers, put them in. Docker ignores them:
 
 ```yaml
 services:
@@ -49,15 +49,15 @@ services:
       workers: 50
 ```
 
-Connections are recognized by addresses in the environment, by `depends_on` and by the nginx file. Timeouts, retries and pool sizes are read from variables such as `API_TIMEOUT` and `DB_POOL_SIZE`. What is only in your code stays invisible. Network failures, full disks and Kubernetes files are not covered.
+It works out who talks to who from the addresses in the environment, `depends_on` and the nginx file. Timeouts, retries and pool sizes come from variables like `API_TIMEOUT` and `DB_POOL_SIZE`. If something is only in your code, it can't see it. It also doesn't do network failures, full disks or Kubernetes files.
 
 ## Privacy
 
-Your files are not sent anywhere. The site has no server and no tracking.
+Your files don't go anywhere. The site has no server and no tracking.
 
 ## Build it
 
-You need a current version of Rust with the `wasm32-unknown-unknown` target, and Node.js 22 or newer.
+You'll need a current version of Rust with the `wasm32-unknown-unknown` target, and Node.js 22 or newer.
 
 ```
 cargo test --release
